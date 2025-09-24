@@ -1,0 +1,48 @@
+
+function eventos{
+	Get-WinEvent -LogName Security, Application, System | Select-Object Id, TimeCreated, LogName, Message | Export-Csv 	"Eventos.csv" -NoTypeInformation	
+}
+
+function procesos{
+	Get-Process | Select-Object Id, ProcessName, Path 
+}
+
+function conexiones{
+	Get-NetTCPConnection -AppliedSetting Internet 
+}
+
+function puertos{
+	Get-NetTCPConnection -AppliedSetting Internet | Select-Object RemoteAddress, RemotePort, AppliedSetting 
+}
+
+$url = https://api.abuseipdb.com/api/v2/check?ipAddress$ip
+
+$key = "31164fdcb4df9c0b7c206e62deb48223f4266524101cca15063a1881e731c2d92262205b3d2c4c58"
+$resultados = @() 
+
+$ips = Get-NetTCPConnection -AppliedSetting Internet | Select-Object RemoteAddress 
+
+$headers = @{
+    "Key"   = $key
+    "Accept" = "application/json"
+}
+
+foreach ($ip in $ips) {
+    try {
+        $url = "https://api.abuseipdb.com/api/v2/check?ipAddress=$ip"
+        $response = Invoke-RestMethod -Uri $url -Headers $headers -Method Get
+
+        # Guardar datos en un objeto
+        $resultados += [PSCustomObject]@{
+            IP                    = $ip
+            AbuseScore            = $response.data.abuseConfidenceScore
+            Reportes              = $response.data.totalReports
+            Pais                  = $response.data.countryCode
+            Uso                   = $response.data.usageType
+            UltimoReporte         = $response.data.lastReportedAt
+        }
+    }
+    catch {
+        Write-Output "Error al consultar $ip : $_"
+    }
+}

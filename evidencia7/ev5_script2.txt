@@ -1,0 +1,1 @@
+ Get-Content "servicios $($(Get-Date -Format yyyy_MM_dd)).txt" | Where-Object {$_ -like "*Stopped*"} | Out-File "servicios_detenidos_$($(Get-Date -Format yyyy_MM_dd)).txt"
